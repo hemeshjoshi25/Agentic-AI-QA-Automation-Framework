@@ -71,6 +71,7 @@ def parse_junit_xml(xml_path: Path) -> list[dict]:
                 "heal_context": artifact.get("heal_context"),
                 "screenshot": artifact.get("screenshot", ""),
                 "trace": artifact.get("trace", ""),
+                "browser_log": artifact.get("browser_log", ""),
             }
         )
     return records
@@ -88,6 +89,7 @@ def main() -> int:
 
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     junit_xml = REPORTS_DIR / "junit.xml"
+    run_log = REPORTS_DIR / "latest_run.log"
     report_md = REPORTS_DIR / "latest_regression_report.md"
     trigger_file = REPORTS_DIR / "heal_trigger.json"
 
@@ -101,7 +103,9 @@ def main() -> int:
     ]
     if args.suite != "all":
         cmd.extend(["-m", args.suite])
-    proc = subprocess.run(cmd, cwd=str(SUITE_DIR))
+    proc = subprocess.run(cmd, cwd=str(SUITE_DIR), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    print(proc.stdout, end="")
+    run_log.write_text(proc.stdout, encoding="utf-8")
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     records = parse_junit_xml(junit_xml)
@@ -114,6 +118,7 @@ def main() -> int:
         "",
         f"- **Suite Mode**: `{args.suite}`",
         f"- **Run Timestamp (UTC)**: `{timestamp}`",
+        f"- **Execution Log**: `{run_log}`",
         f"- **Total Scenarios**: `{total}` | **Passed**: `{passed}` | **Failed/Error**: `{len(failures)}`",
         f"- **Heal Triggered**: `{'YES — see heal_trigger.json' if failures else 'NO'}`",
         "",
@@ -133,6 +138,8 @@ def main() -> int:
                 lines.append(f"- **Screenshot**: `{fail['screenshot']}`")
             if fail.get("trace"):
                 lines.append(f"- **Playwright Trace**: `{fail['trace']}`")
+            if fail.get("browser_log"):
+                lines.append(f"- **Browser Console/HTTP Log**: `{fail['browser_log']}`")
             lines.append(f"```text\n{fail['error']}\n```")
 
     report_md.write_text("\n".join(lines) + "\n", encoding="utf-8")

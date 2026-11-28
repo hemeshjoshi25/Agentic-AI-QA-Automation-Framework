@@ -8,12 +8,12 @@ A **Skills-first, multi-agent QA Automation Framework** powered by **Playwright 
 
 | Agent | Skill | Role |
 | :--- | :--- | :--- |
-| **Orchestrator** | [.agent/skills/qa-orchestrator/SKILL.md](.agent/skills/qa-orchestrator/SKILL.md) | QA Lead: routes specs, fans out parallel Runners, runs regression & heal triggers |
-| **Planner** | [.agent/skills/qa-planner/SKILL.md](.agent/skills/qa-planner/SKILL.md) | Explores live URLs via Playwright MCP and authors `specs/*.md` |
-| **Runner** | [.agent/skills/qa-runner/SKILL.md](.agent/skills/qa-runner/SKILL.md) | Executes `specs/*.md` via **Observe → Think → Act → Verify** |
+| **Orchestrator** | [.agent/skills/qa-orchestrator/SKILL.md](.agent/skills/qa-orchestrator/SKILL.md) | QA Lead: routes guides, fans out parallel Runners, runs regression & heal triggers |
+| **Planner** | [.agent/skills/qa-planner/SKILL.md](.agent/skills/qa-planner/SKILL.md) | Explores live URLs via Playwright MCP and authors `guides/*.md` |
+| **Runner** | [.agent/skills/qa-runner/SKILL.md](.agent/skills/qa-runner/SKILL.md) | Executes `guides/*.md` via **Observe → Think → Act → Verify** |
 | **Triager** | [.agent/skills/qa-triager/SKILL.md](.agent/skills/qa-triager/SKILL.md) | Classifies failures (*App Bug*, *Script / Selector Drift*, *Flake*, *Env*) |
 | **Healer** | [.agent/skills/qa-healer/SKILL.md](.agent/skills/qa-healer/SKILL.md) | Triggered by `heal_trigger.json` when Triager confirms *Script / Selector Drift* |
-| **Exporter** | [.agent/skills/qa-exporter/SKILL.md](.agent/skills/qa-exporter/SKILL.md) | Exports `deterministic: true` specs into `.feature` files, `step_defs/`, and POM `pages/` |
+| **Exporter** | [.agent/skills/qa-exporter/SKILL.md](.agent/skills/qa-exporter/SKILL.md) | Exports `deterministic: true` guides into `.feature` files, `step_defs/`, and POM `pages/` |
 
 ---
 

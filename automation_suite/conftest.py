@@ -86,6 +86,11 @@ def page(request: pytest.FixtureRequest, browser: Browser) -> Page:
     context.tracing.start(screenshots=True, snapshots=True, sources=False)
     pw_page = context.new_page()
 
+    browser_logs: list[str] = []
+    pw_page.on("console", lambda msg: browser_logs.append(f"[CONSOLE:{msg.type}] {msg.text}") if msg.type in ("error", "warning") else None)
+    pw_page.on("pageerror", lambda err: browser_logs.append(f"[PAGEERROR] {err}"))
+    pw_page.on("response", lambda res: browser_logs.append(f"[HTTP {res.status}] {res.url}") if res.status >= 400 else None)
+
     yield pw_page
 
     rep_call = getattr(request.node, "rep_call", None)
@@ -93,6 +98,7 @@ def page(request: pytest.FixtureRequest, browser: Browser) -> Page:
         stem = _safe_name(request.node.nodeid)
         screenshot_path = ARTIFACTS_DIR / f"{stem}.png"
         trace_path = ARTIFACTS_DIR / f"{stem}_trace.zip"
+        log_path = ARTIFACTS_DIR / f"{stem}_browser.log"
         meta_path = ARTIFACTS_DIR / f"{stem}_context.json"
 
         try:
@@ -103,6 +109,10 @@ def page(request: pytest.FixtureRequest, browser: Browser) -> Page:
             context.tracing.stop(path=str(trace_path))
         except Exception:
             trace_path = Path("")
+        try:
+            log_path.write_text("\n".join(browser_logs) + "\n", encoding="utf-8")
+        except Exception:
+            log_path = Path("")
 
         meta_path.write_text(
             json.dumps(
@@ -111,6 +121,7 @@ def page(request: pytest.FixtureRequest, browser: Browser) -> Page:
                     "heal_context": get_last_heal_context(),
                     "screenshot": str(screenshot_path) if screenshot_path else "",
                     "trace": str(trace_path) if trace_path else "",
+                    "browser_log": str(log_path) if log_path else "",
                 },
                 indent=2,
             ),

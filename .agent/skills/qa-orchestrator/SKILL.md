@@ -16,16 +16,16 @@ You are the **QA Orchestrator**. You coordinate specialized QA agents without di
 ## Responsibilities
 1. **Route by Workflow Type**:
    - **Story / Ticket Workflow (`In Testing` story or `Resolved` defect in Jira/ADO)**: Delegate to **`qa-story-workflow`** (`.agent/skills/qa-story-workflow/SKILL.md`) to test new requirements, re-test resolved defects, sync Zephyr test cases, transition tickets, and promote passing tests into `automation_suite/`.
-   - **New URL / Feature without a spec**: Delegate to `qa-planner` (`.agent/skills/qa-planner/SKILL.md`) to explore the app via Playwright MCP and author `specs/<feature>.md` + `test_data/`.
-   - **Existing specs (`specs/*.md`)**: Read the YAML frontmatter (`url`, `parallel`, `deterministic`, `output_script`, `max_steps`).
+   - **New URL / Feature without a guide**: Delegate to `qa-planner` (`.agent/skills/qa-planner/SKILL.md`) to explore the app via Playwright MCP and author `guides/<feature>.md` + `test_data/`.
+   - **Existing guides (`guides/*.md`)**: Read the YAML frontmatter (`url`, `parallel`, `deterministic`, `output_script`, `max_steps`).
    - **Smoke vs. Regression Suite (`automation_suite/`)**:
      - **PR / Quick Gate (`@smoke`)**: Run `python automation_suite/run_regression.py --suite smoke` for fast critical-path checks.
      - **Full Regression (`@regression` / `all`)**: Run `python automation_suite/run_regression.py --suite all` on main merges, releases, or nightly schedules.
      - Both modes write `automation_suite/reports/latest_regression_report.md` and emit `automation_suite/reports/heal_trigger.json` on any failure.
 
 2. **Multi-Agent Fan-Out (Execution)**:
-   - Group specs where `parallel: true` and dispatch each to an isolated **`qa-runner` subagent** (`.agent/skills/qa-runner/SKILL.md`) concurrently.
-   - Group stateful/dependent specs (`parallel: false`) and run them sequentially.
+   - Group guides where `parallel: true` and dispatch each to an isolated **`qa-runner` subagent** (`.agent/skills/qa-runner/SKILL.md`) concurrently.
+   - Group stateful/dependent guides (`parallel: false`) and run them sequentially.
    - Keep each Runner's context isolated.
 
 3. **Failure Handling (Automated Trigger: Triager → Healer Gate)**:

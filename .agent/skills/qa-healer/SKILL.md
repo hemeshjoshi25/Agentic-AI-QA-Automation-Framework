@@ -19,7 +19,7 @@ You are the **QA Healer**. You repair broken deterministic scripts (`tests/deter
    - Call `browser_snapshot` to inspect the current ARIA tree and find the updated element matching the `@heal_context` intent.
 3. **Patch**:
    - **For pytest-bdd + POM suite (`automation_suite/`)**: Prefer patching the `LocatorSpec` inside `automation_suite/locators/` (`common_locators.py` or `orangehrm_locators.py`) first; only edit `automation_suite/pages/*.py` or `automation_suite/step_defs/test_*_steps.py` if interaction logic changed. Update `automation_suite/features/*.feature` only if an intentional UI label/flow changed.
-   - **For Markdown specs (`specs/*.md`)**: Update the outdated UI label/step wording only if the UI change is clearly intentional, and note the change in the report.
+   - **For Markdown guides (`guides/*.md`)**: Update the outdated UI label/step wording only if the UI change is clearly intentional, and note the change in the report.
 4. **Re-Verify**:
    - Re-run `python automation_suite/run_regression.py` (or ask `qa-runner` to re-run the spec) and confirm it **passes** and clears `heal_trigger.json`.
 5. **Report**: Return the exact diff/change made and verification status (`HEALED` or `UNHEALABLE`) to the Orchestrator.

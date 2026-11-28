@@ -1,0 +1,14 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.6.0 -- C:\Program Files\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Lenovo\OneDrive\Desktop\AI projects\Agnetic AI QA Automation Framework\automation_suite
+configfile: pytest.ini
+testpaths: step_defs
+plugins: anyio-4.16.0, bdd-9.0.1
+collecting ... collected 7 items / 5 deselected / 2 selected
+
+step_defs/test_auth_steps.py::test_valid_login_and_logout PASSED         [ 50%]
+step_defs/test_dashboard_steps.py::test_dashboard_widgets_and_sidebar_modules_are_visible PASSED [100%]
+
+- generated xml file: C:\Users\Lenovo\OneDrive\Desktop\AI projects\Agnetic AI QA Automation Framework\automation_suite\reports\junit.xml -
+====================== 2 passed, 5 deselected in 22.24s =======================

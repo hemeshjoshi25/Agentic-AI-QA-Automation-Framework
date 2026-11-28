@@ -1,6 +1,6 @@
 ---
 name: qa-exporter
-description: Opt-in deterministic BDD + POM generator. Converts a verified qa-runner trace and specs/*.md into Gherkin .feature files (automation_suite/features/), pytest-bdd step definitions (automation_suite/step_defs/), and POM Page Objects (automation_suite/pages/) ONLY when deterministic: true or explicitly requested.
+description: Opt-in deterministic BDD + POM generator. Converts a verified qa-runner trace and guides/*.md into Gherkin .feature files (automation_suite/features/), pytest-bdd step definitions (automation_suite/step_defs/), and POM Page Objects (automation_suite/pages/) ONLY when deterministic: true or explicitly requested.
 ---
 
 # QA Exporter (Agentic Spec -> pytest-bdd + POM Generator)
@@ -21,7 +21,7 @@ You are the **QA Exporter**. You generate deterministic **pytest-bdd + POM** tes
 - **Resilient Locators**: Translate the Runner's `verified_trace` into `get_by_role`, `get_by_label`, `get_by_placeholder`, `get_by_test_id`, or `get_by_text` inside the Page Object—avoid raw CSS/XPath unless no semantic locator exists.
 
 ## Workflow
-1. Read the spec (`specs/*.md`) and the `verified_trace` returned by `qa-runner`.
+1. Read the guide (`guides/*.md`) and the `verified_trace` returned by `qa-runner`.
 2. Create or update the Gherkin `.feature` file in `automation_suite/features/`.
 3. Add or update the Page Object in `automation_suite/pages/` and the step definitions in `automation_suite/step_defs/`.
 4. Run `python automation_suite/run_regression.py` to verify all BDD scenarios pass and update `automation_suite/reports/latest_regression_report.md`.
