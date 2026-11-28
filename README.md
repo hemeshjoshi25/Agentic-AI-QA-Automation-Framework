@@ -9,11 +9,14 @@ A **Skills-first, multi-agent QA Automation Framework** powered by **Playwright 
 | Agent | Skill | Role |
 | :--- | :--- | :--- |
 | **Orchestrator** | [.agent/skills/qa-orchestrator/SKILL.md](.agent/skills/qa-orchestrator/SKILL.md) | QA Lead: routes guides, fans out parallel Runners, runs regression & heal triggers |
+| **Story Workflow** | [.agent/skills/qa-story-workflow/SKILL.md](.agent/skills/qa-story-workflow/SKILL.md) | Jira/ADO `In Testing` & `Resolved` defect lifecycle, Zephyr sync, `@mention` replies |
 | **Planner** | [.agent/skills/qa-planner/SKILL.md](.agent/skills/qa-planner/SKILL.md) | Explores live URLs via Playwright MCP and authors `guides/*.md` |
 | **Runner** | [.agent/skills/qa-runner/SKILL.md](.agent/skills/qa-runner/SKILL.md) | Executes `guides/*.md` via **Observe → Think → Act → Verify** |
 | **Triager** | [.agent/skills/qa-triager/SKILL.md](.agent/skills/qa-triager/SKILL.md) | Classifies failures (*App Bug*, *Script / Selector Drift*, *Flake*, *Env*) |
 | **Healer** | [.agent/skills/qa-healer/SKILL.md](.agent/skills/qa-healer/SKILL.md) | Triggered by `heal_trigger.json` when Triager confirms *Script / Selector Drift* |
 | **Exporter** | [.agent/skills/qa-exporter/SKILL.md](.agent/skills/qa-exporter/SKILL.md) | Exports `deterministic: true` guides into `.feature` files, `step_defs/`, and POM `pages/` |
+
+> **Interactive Project Graph**: Open [graph.html](graph.html) in a browser to explore this project's architecture layers, workflows, file dependencies, and method call graph.
 
 ---
 
@@ -24,8 +27,15 @@ automation_suite/
 ├── pytest.ini               # pytest-bdd config (bdd_features_base_dir = features)
 ├── conftest.py              # Shared Playwright page fixture & common Given/When/Then steps
 ├── config/
-│   └── settings.py          # BASE_URL, ORANGEHRM_USER, ORANGEHRM_PASS, HEADLESS
-├── features/                # Gherkin .feature files (generated/maintained by qa-exporter)
+│   └── settings.py          # Multi-env/role settings & test_data loader
+├── test_data/
+│   └── orangehrm_data.json  # Non-tabular regression test data
+├── locators/
+│   ├── common_locators.py   # Parameterized <<placeholder>> LocatorSpec templates
+│   └── orangehrm_locators.py
+├── utils/
+│   └── heal_context.py      # @heal_context metadata decorator for qa-healer
+├── features/                # Gherkin .feature files (with @smoke/@regression/@ui/@api/@positive/@negative)
 │   ├── auth.feature
 │   ├── dashboard.feature
 │   ├── admin.feature
