@@ -1,0 +1,75 @@
+name: QA Regression Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke-on-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright pytest pytest-bdd
+          playwright install chromium --with-deps
+
+      - name: Run Smoke Suite (PR Gate)
+        env:
+          BASE_URL: ${{ secrets.BASE_URL || 'https://opensource-demo.orangehrmlive.com/web/index.php/auth/login' }}
+          ORANGEHRM_USER: ${{ secrets.ORANGEHRM_USER || 'Admin' }}
+          ORANGEHRM_PASS: ${{ secrets.ORANGEHRM_PASS || 'admin123' }}
+          HEADLESS: "true"
+        run: python automation_suite/run_regression.py --suite smoke
+
+      - name: Upload smoke report and artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-smoke-reports
+          path: automation_suite/reports/
+
+  full-regression:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright pytest pytest-bdd
+          playwright install chromium --with-deps
+
+      - name: Run Full Regression Suite
+        env:
+          BASE_URL: ${{ secrets.BASE_URL || 'https://opensource-demo.orangehrmlive.com/web/index.php/auth/login' }}
+          ORANGEHRM_USER: ${{ secrets.ORANGEHRM_USER || 'Admin' }}
+          ORANGEHRM_PASS: ${{ secrets.ORANGEHRM_PASS || 'admin123' }}
+          HEADLESS: "true"
+        run: python automation_suite/run_regression.py --suite all
+
+      - name: Upload regression report and artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-regression-reports
+          path: automation_suite/reports/

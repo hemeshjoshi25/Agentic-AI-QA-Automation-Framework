@@ -1,0 +1,20 @@
+{
+  "auth": {
+    "invalid_username": "Admin",
+    "invalid_password": "wrongpassword",
+    "invalid_error_message": "Invalid credentials"
+  },
+  "admin": {
+    "search_username": "Admin",
+    "add_user_heading": "Add User"
+  },
+  "pim": {
+    "search_hint": "a"
+  },
+  "dashboard": {
+    "expected_modules": ["Admin", "PIM", "Leave", "Time", "Recruitment", "My Info"]
+  },
+  "leave": {
+    "expected_controls": ["Search", "Reset"]
+  }
+}

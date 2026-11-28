@@ -1,0 +1,14 @@
+{
+  "ticket_id": "STORY-000",
+  "environment_url": "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login",
+  "scenarios": {
+    "happy_path": {
+      "inputs": {},
+      "expected": {}
+    },
+    "negative_case": {
+      "inputs": {},
+      "expected_error": ""
+    }
+  }
+}
