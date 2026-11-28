@@ -1,7 +1,7 @@
 """Step definitions for automation_suite/features/auth.feature."""
 
 from pytest_bdd import scenarios, given, when, then, parsers
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page
 from automation_suite.pages.login_page import LoginPage
 
 scenarios("../features/auth.feature")
@@ -29,9 +29,9 @@ def when_logout(page: Page) -> None:
 
 @then("the Login button should be visible")
 def then_login_button_visible(page: Page) -> None:
-    expect(page.get_by_role("button", name="Login")).to_be_visible()
+    LoginPage(page).expect_login_form_visible()
 
 
 @then(parsers.parse('an "{message}" error message should be visible'))
 def then_error_message_visible(page: Page, message: str) -> None:
-    expect(page.get_by_text(message)).to_be_visible()
+    LoginPage(page).expect_error_message(message)

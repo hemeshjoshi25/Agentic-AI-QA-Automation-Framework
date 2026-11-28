@@ -12,18 +12,17 @@ from automation_suite.utils.heal_context import heal_context
     locator_class="AdminLocators",
 )
 class AdminPage(BasePage):
-    @heal_context(intent="Navigate to Admin module via sidebar", module="admin")
-    def open_module(self) -> None:
-        self.navigate_sidebar("Admin")
-        self.expect_heading("Admin")
-
     @heal_context(
         intent="Filter system users by username and submit Search",
         module="admin",
-        locator_class="AdminLocators.USERNAME_FILTER_GROUP",
+        locator_class="AdminLocators.USERNAME_FILTER_INPUT",
     )
     def search_user(self, username: str) -> None:
-        self.resolve(AdminLocators.USERNAME_FILTER_GROUP).locator("input").fill(username)
+        self.fill(
+            AdminLocators.USERNAME_FILTER_INPUT,
+            username,
+            intent="Enter username in Admin system user filter",
+        )
         self.click_button("Search", intent="Submit Admin system user search")
 
     @heal_context(intent="Verify expected username appears in results table", module="admin")

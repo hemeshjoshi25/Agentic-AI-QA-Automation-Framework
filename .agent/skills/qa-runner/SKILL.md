@@ -28,4 +28,4 @@ If any scenario fails an assertion or hits an error:
    - `failed_scenario` & `failed_step`
    - `expected` vs. `actual`
    - `artifacts` (screenshot path, console errors, network errors)
-   - `verified_trace` (ordered list of `{action, target_role_or_label, value, assertion}` if `PASSED` and `deterministic: true`)
+   - `verified_trace` (ordered list of `{action, target_role_or_label, value, assertion, business_intent}` if `PASSED` and `deterministic: true`)

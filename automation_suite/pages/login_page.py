@@ -28,6 +28,18 @@ class LoginPage(BasePage):
     def expect_invalid_credentials_error(self) -> None:
         self.expect_visible(CommonLocators.TEXT_BY_VALUE, text="Invalid credentials")
 
+    @heal_context(intent="Verify a specific login error message is shown", module="auth")
+    def expect_error_message(self, message: str) -> None:
+        self.expect_visible(CommonLocators.TEXT_BY_VALUE, text=message)
+
+    @heal_context(
+        intent="Verify login form is displayed (user is logged out)",
+        module="auth",
+        locator_class="CommonLocators.BUTTON_BY_NAME",
+    )
+    def expect_login_form_visible(self) -> None:
+        self.expect_visible(CommonLocators.BUTTON_BY_NAME, button_name="Login")
+
     @heal_context(
         intent="Open profile dropdown and log out",
         module="auth",
@@ -36,4 +48,4 @@ class LoginPage(BasePage):
     def logout(self) -> None:
         self.click(CommonLocators.USER_DROPDOWN)
         self.click(CommonLocators.MENUITEM_BY_NAME, item_name="Logout")
-        self.expect_visible(CommonLocators.BUTTON_BY_NAME, button_name="Login")
+        self.expect_login_form_visible()

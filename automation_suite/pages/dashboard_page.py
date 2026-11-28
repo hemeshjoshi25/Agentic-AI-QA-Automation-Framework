@@ -1,5 +1,6 @@
 """Page Object for OrangeHRM Dashboard and main navigation."""
 
+from typing import Iterable
 from automation_suite.locators.common_locators import CommonLocators
 from automation_suite.locators.orangehrm_locators import DashboardLocators
 from automation_suite.pages.base_page import BasePage
@@ -21,8 +22,10 @@ class DashboardPage(BasePage):
         module="dashboard",
         locator_class="DashboardLocators.SIDEBAR_MODULES",
     )
-    def expect_sidebar_modules_visible(self) -> None:
-        for module in DashboardLocators.SIDEBAR_MODULES:
+    def expect_sidebar_modules_visible(
+        self, modules: Iterable[str] = DashboardLocators.SIDEBAR_MODULES
+    ) -> None:
+        for module in modules:
             self.expect_visible(CommonLocators.LINK_BY_NAME, link_name=module)
 
     @heal_context(

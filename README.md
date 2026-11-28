@@ -4,67 +4,72 @@ A **Skills-first, multi-agent QA Automation Framework** powered by **Playwright 
 
 ---
 
-## Architecture & Agents
+## Architecture & Multi-Agent Hierarchy
 
-| Agent | Skill | Role |
+Entry rules live in [AGENTS.md](AGENTS.md), which routes QA tasks to [.agent/ORCHESTRATOR.md](.agent/ORCHESTRATOR.md) sitting above `.agent/skills/`:
+
+| Role | Path | Responsibility |
 | :--- | :--- | :--- |
-| **Orchestrator** | [.agent/skills/qa-orchestrator/SKILL.md](.agent/skills/qa-orchestrator/SKILL.md) | QA Lead: routes guides, fans out parallel Runners, runs regression & heal triggers |
+| **Repo Rules & Router** | [AGENTS.md](AGENTS.md) | Repo-wide guardrails, folder boundaries, and routing |
+| **Orchestrator** | [.agent/ORCHESTRATOR.md](.agent/ORCHESTRATOR.md) | Top-level QA Lead: fans out parallel Runners, CI/local heal triggers, worktree PRs |
 | **Story Workflow** | [.agent/skills/qa-story-workflow/SKILL.md](.agent/skills/qa-story-workflow/SKILL.md) | Jira/ADO `In Testing` & `Resolved` defect lifecycle, Zephyr sync, `@mention` replies |
-| **Planner** | [.agent/skills/qa-planner/SKILL.md](.agent/skills/qa-planner/SKILL.md) | Explores live URLs via Playwright MCP and authors `guides/*.md` |
+| **Planner** | [.agent/skills/qa-planner/SKILL.md](.agent/skills/qa-planner/SKILL.md) | Explores live URLs via Playwright MCP and authors `guides/*.md` + `test_data/` |
 | **Runner** | [.agent/skills/qa-runner/SKILL.md](.agent/skills/qa-runner/SKILL.md) | Executes `guides/*.md` via **Observe → Think → Act → Verify** |
 | **Triager** | [.agent/skills/qa-triager/SKILL.md](.agent/skills/qa-triager/SKILL.md) | Classifies failures (*App Bug*, *Script / Selector Drift*, *Flake*, *Env*) |
 | **Healer** | [.agent/skills/qa-healer/SKILL.md](.agent/skills/qa-healer/SKILL.md) | Triggered by `heal_trigger.json` when Triager confirms *Script / Selector Drift* |
-| **Exporter** | [.agent/skills/qa-exporter/SKILL.md](.agent/skills/qa-exporter/SKILL.md) | Exports `deterministic: true` guides into `.feature` files, `step_defs/`, and POM `pages/` |
+| **Exporter** | [.agent/skills/qa-exporter/SKILL.md](.agent/skills/qa-exporter/SKILL.md) | Promotes passing `deterministic: true` guides into `automation_suite/` |
 
 > **Interactive Project Graph**: Open [graph.html](graph.html) in a browser to explore this project's architecture layers, workflows, file dependencies, and method call graph.
 
 ---
 
-## Deterministic `pytest-bdd` + POM Output (`automation_suite/`)
+## Repository Structure
 
 ```text
-automation_suite/
-├── pytest.ini               # pytest-bdd config (bdd_features_base_dir = features)
-├── conftest.py              # Shared Playwright page fixture & common Given/When/Then steps
-├── config/
-│   └── settings.py          # Multi-env/role settings & test_data loader
-├── test_data/
-│   └── orangehrm_data.json  # Non-tabular regression test data
-├── locators/
-│   ├── common_locators.py   # Parameterized <<placeholder>> LocatorSpec templates
-│   └── orangehrm_locators.py
-├── utils/
-│   └── heal_context.py      # @heal_context metadata decorator for qa-healer
-├── features/                # Gherkin .feature files (with @smoke/@regression/@ui/@api/@positive/@negative)
-│   ├── auth.feature
-│   ├── dashboard.feature
-│   ├── admin.feature
-│   ├── pim.feature
-│   └── leave.feature
-├── pages/                   # Page Object Model (POM) classes
-│   ├── base_page.py
-│   ├── login_page.py
-│   ├── dashboard_page.py
-│   ├── admin_page.py
-│   ├── pim_page.py
-│   └── leave_page.py
-├── step_defs/               # pytest-bdd step definitions
-│   ├── test_auth_steps.py
-│   ├── test_dashboard_steps.py
-│   ├── test_admin_steps.py
-│   ├── test_pim_steps.py
-│   └── test_leave_steps.py
-├── reports/                 # Regression Markdown reports, JUnit XML & heal_trigger.json
-└── run_regression.py        # Runs pytest-bdd suite, writes report & emits heal_trigger.json
+.
+├── AGENTS.md                        # Always-on project rules & router
+├── requirements.txt                 # Pinned Python dependencies
+├── .env.example                     # Multi-env, role credentials, ALM/Zephyr & email settings
+├── mcp_config.example.json          # Playwright MCP (@playwright/mcp) server config
+├── .agent/
+│   ├── ORCHESTRATOR.md              # Top-level multi-agent QA coordinator
+│   └── skills/                      # Specialist worker skills
+├── guides/                          # Staging natural-language guides for active stories & exploratory QA
+│   └── _template.md
+├── test_data/                       # Staging JSON data for active stories
+├── reports/                         # Agentic evidence, triage reports & ALM state
+└── automation_suite/                # Promoted deterministic pytest-bdd + POM suite
+    ├── pytest.ini                   # --strict-markers & registered BDD tags
+    ├── conftest.py                  # Shared browser, cached auth (.cache/), failure artifacts & common steps
+    ├── config/settings.py           # .env loader, multi-env/role profiles & test_data loader
+    ├── test_data/orangehrm_data.json
+    ├── locators/                    # Parameterized <<placeholder>> CommonLocators & module locators
+    ├── utils/heal_context.py        # @heal_context call-chain + locator intent tracker
+    ├── features/                    # Gherkin .feature files (@smoke/@regression/@positive/@negative/@ui/@api/@unauthenticated)
+    ├── pages/                       # Page Object Model (POM) classes
+    ├── step_defs/                   # pytest-bdd step definitions
+    ├── reports/                     # Generated run reports, JUnit XML, logs & heal_trigger.json (gitignored)
+    └── run_regression.py            # CLI runner with --suite filtering, attempt tracking & heal trigger
 ```
 
 ---
 
-## Running the `pytest-bdd` Regression Suite & Heal Trigger
+## Setup & Running the `pytest-bdd` Suite
 
 ```bash
-python automation_suite/run_regression.py
+pip install -r requirements.txt
+playwright install chromium
+
+# PR gate (fast smoke tests only)
+python automation_suite/run_regression.py --suite smoke
+
+# Full regression suite (default)
+python automation_suite/run_regression.py --suite all
+
+# Filter by polarity or layer
+python automation_suite/run_regression.py --suite negative
+python automation_suite/run_regression.py --suite ui
 ```
 
-- Generates `automation_suite/reports/latest_regression_report.md` and `junit.xml`.
-- If **any** scenario fails, automatically writes `automation_suite/reports/heal_trigger.json` so `qa-orchestrator` triggers `qa-triager` → `qa-healer` to repair the broken POM locator/step and re-run.
+- Writes `automation_suite/reports/latest_regression_report.md`, `latest_run.log`, and `junit.xml`.
+- On any failure, captures full-page screenshot, Playwright `trace.zip`, browser console/HTTP error log, and full `@heal_context` business/locator intent chain into `automation_suite/reports/heal_trigger.json` (enforcing max 2 heal attempts).

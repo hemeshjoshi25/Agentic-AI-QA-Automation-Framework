@@ -5,8 +5,16 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEST_DATA_DIR = Path(__file__).resolve().parent.parent / "test_data"
+
+# Load .env from the project root BEFORE Settings defaults are evaluated.
+# Real environment variables (e.g. CI secrets) take precedence over .env values.
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 @dataclass(frozen=True)
@@ -24,6 +32,13 @@ class Settings:
     manager_pass: str = os.getenv("MANAGER_PASS", "")
     headless: bool = os.getenv("HEADLESS", "true").lower() == "true"
     timeout_ms: int = int(os.getenv("TIMEOUT_MS", "15000"))
+
+    @property
+    def dashboard_url(self) -> str:
+        """Resolve OrangeHRM dashboard URL safely from base_url."""
+        if "/auth/login" in self.base_url:
+            return self.base_url.replace("/auth/login", "/dashboard/index")
+        return urljoin(self.base_url.rstrip("/") + "/", "web/index.php/dashboard/index")
 
     def credentials_for(self, role: str = "admin") -> tuple[str, str]:
         """Return (username, password) for a given role profile."""

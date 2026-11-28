@@ -11,11 +11,6 @@ from automation_suite.utils.heal_context import heal_context
     locator_class="CommonLocators",
 )
 class PimPage(BasePage):
-    @heal_context(intent="Navigate to PIM module via sidebar", module="pim")
-    def open_module(self) -> None:
-        self.navigate_sidebar("PIM")
-        self.expect_heading("PIM")
-
     @heal_context(intent="Search employees using employee name hint input", module="pim")
     def search_employee_by_name(self, name: str) -> None:
         self.fill_placeholder("Type for hints...", name, intent="Enter employee name hint in PIM")

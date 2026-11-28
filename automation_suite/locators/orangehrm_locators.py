@@ -9,9 +9,8 @@ class DashboardLocators:
 
 
 class AdminLocators:
-    USERNAME_FILTER_GROUP = LocatorSpec(
+    USERNAME_FILTER_INPUT = LocatorSpec(
         "css",
-        ".oxd-input-group",
-        name="Username",
-        intent="Admin username filter input group",
+        ".oxd-input-group:has-text('Username') input",
+        intent="Admin username filter text input",
     )

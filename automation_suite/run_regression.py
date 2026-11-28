@@ -1,8 +1,9 @@
-"""pytest-bdd regression runner with suite filtering (--suite smoke|regression|all), Markdown report, and @heal_context trigger."""
+"""pytest-bdd regression runner with suite filtering, Markdown report, and @heal_context trigger."""
 
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -12,6 +13,8 @@ from pathlib import Path
 SUITE_DIR = Path(__file__).resolve().parent
 REPORTS_DIR = SUITE_DIR / "reports"
 ARTIFACTS_DIR = REPORTS_DIR / "artifacts"
+MAX_HEAL_ATTEMPTS = 2
+PYTEST_NO_TESTS_COLLECTED = 5
 
 
 def _safe_name(nodeid: str) -> str:
@@ -22,7 +25,6 @@ def _load_failure_artifact(classname: str, testcase_name: str) -> dict:
     """Match JUnit testcase to *_context.json saved by conftest.py on failure."""
     if not ARTIFACTS_DIR.exists():
         return {}
-    # classname looks like 'step_defs.test_auth_steps'; test file is 'step_defs/test_auth_steps.py'
     rel_file = classname.replace(".", "/") + ".py"
     candidate_stem = _safe_name(f"{rel_file}::{testcase_name}")
     meta_file = ARTIFACTS_DIR / f"{candidate_stem}_context.json"
@@ -32,7 +34,26 @@ def _load_failure_artifact(classname: str, testcase_name: str) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
         if testcase_name in data.get("nodeid", ""):
             return data
+    # Fall back to session-level auth setup failure artifact if present.
+    session_meta = ARTIFACTS_DIR / f"{_safe_name('session::auth_storage_state')}_context.json"
+    if session_meta.exists():
+        return json.loads(session_meta.read_text(encoding="utf-8"))
     return {}
+
+
+def _load_previous_attempts(trigger_file: Path) -> dict[str, int]:
+    """Read prior failure attempt counts so scheduled runs enforce MAX_HEAL_ATTEMPTS."""
+    if not trigger_file.exists():
+        return {}
+    try:
+        prev = json.loads(trigger_file.read_text(encoding="utf-8"))
+        return {
+            f["test"]: int(f.get("attempts", 0))
+            for f in prev.get("failures", [])
+            if isinstance(f, dict) and "test" in f
+        }
+    except Exception:
+        return {}
 
 
 def parse_junit_xml(xml_path: Path) -> list[dict]:
@@ -65,6 +86,7 @@ def parse_junit_xml(xml_path: Path) -> list[dict]:
         records.append(
             {
                 "test": name,
+                "scenario": artifact.get("scenario", tc_name),
                 "status": status,
                 "duration_s": duration,
                 "error": msg,
@@ -93,6 +115,13 @@ def main() -> int:
     report_md = REPORTS_DIR / "latest_regression_report.md"
     trigger_file = REPORTS_DIR / "heal_trigger.json"
 
+    prev_attempts = _load_previous_attempts(trigger_file)
+
+    # Clear stale outputs (and any legacy .auth_state.json inside reports/) before running.
+    shutil.rmtree(ARTIFACTS_DIR, ignore_errors=True)
+    for stale in (junit_xml, run_log, report_md, REPORTS_DIR / ".auth_state.json"):
+        stale.unlink(missing_ok=True)
+
     cmd = [
         sys.executable,
         "-m",
@@ -103,15 +132,41 @@ def main() -> int:
     ]
     if args.suite != "all":
         cmd.extend(["-m", args.suite])
-    proc = subprocess.run(cmd, cwd=str(SUITE_DIR), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.run(
+        cmd,
+        cwd=str(SUITE_DIR),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     print(proc.stdout, end="")
     run_log.write_text(proc.stdout, encoding="utf-8")
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
+    if proc.returncode == PYTEST_NO_TESTS_COLLECTED:
+        lines = [
+            f"# pytest-bdd Run Report ({args.suite.upper()})",
+            "",
+            f"- **Suite Mode**: `{args.suite}`",
+            f"- **Run Timestamp (UTC)**: `{timestamp}`",
+            f"- **Status**: `NO_TESTS_COLLECTED` (0 scenarios matched marker `{args.suite}`)",
+            f"- **Heal Triggered**: `NO`",
+        ]
+        report_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"\n[REPORT] No scenarios matched --suite {args.suite}. Report: {report_md}")
+        return 0
+
     records = parse_junit_xml(junit_xml)
     total = len(records)
     failures = [r for r in records if r["status"] in ("FAILED", "ERROR")]
     passed = sum(1 for r in records if r["status"] == "PASSED")
+
+    for fail in failures:
+        attempts = prev_attempts.get(fail["test"], 0) + 1
+        fail["attempts"] = attempts
+        fail["max_attempts"] = MAX_HEAL_ATTEMPTS
+        fail["heal_status"] = "UNHEALABLE" if attempts > MAX_HEAL_ATTEMPTS else "PENDING_HEAL"
 
     lines = [
         f"# pytest-bdd Run Report ({args.suite.upper()})",
@@ -131,7 +186,9 @@ def main() -> int:
     if failures:
         lines.extend(["", "## Failure Details & Heal Trigger", ""])
         for fail in failures:
-            lines.append(f"### `{fail['test']}` ({fail['status']})")
+            lines.append(
+                f"### `{fail['test']}` ({fail['status']} — attempt {fail['attempts']}/{MAX_HEAL_ATTEMPTS}, {fail['heal_status']})"
+            )
             if fail.get("heal_context"):
                 lines.append(f"- **Heal Context**: `{json.dumps(fail['heal_context'])}`")
             if fail.get("screenshot"):
@@ -145,10 +202,15 @@ def main() -> int:
     report_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     if proc.returncode != 0 or failures:
+        all_exhausted = bool(failures) and all(
+            f["heal_status"] == "UNHEALABLE" for f in failures
+        )
         trigger_payload = {
-            "triggered": True,
+            "triggered": not all_exhausted,
+            "escalated_unhealable": all_exhausted,
             "timestamp_utc": timestamp,
-            "next_agent": "qa-triager -> qa-healer",
+            "suite": args.suite,
+            "next_agent": "human-escalation" if all_exhausted else "qa-triager -> qa-healer",
             "report_path": str(report_md),
             "failures": failures,
         }

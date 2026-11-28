@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import Locator, Page, expect
 from automation_suite.config.settings import SETTINGS
 from automation_suite.locators.common_locators import CommonLocators, LocatorSpec
-from automation_suite.utils.heal_context import heal_context
+from automation_suite.utils.heal_context import heal_context, record_locator_intent
 
 
 @heal_context(
@@ -20,6 +20,7 @@ class BasePage:
     def resolve(self, spec: LocatorSpec, intent: str | None = None, **params: str) -> Locator:
         """Resolve a (optionally parameterized) LocatorSpec into a Playwright Locator."""
         resolved = spec.format(intent=intent, **params) if (params or intent) else spec
+        record_locator_intent(resolved.strategy, resolved.value, resolved.name, resolved.intent)
         if resolved.strategy == "role":
             return self.page.get_by_role(resolved.value, name=resolved.name)  # type: ignore[arg-type]
         if resolved.strategy == "placeholder":

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets & local config
+.env
+mcp_config.json
+automation_suite/.cache/
+
+# Generated test outputs (regenerated every run)
+automation_suite/reports/*
+!automation_suite/reports/.gitkeep
+reports/*
+!reports/.gitkeep
+
+# Agent state
+reports/alm_comment_state.json
+reports/alm_dry_run_*.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

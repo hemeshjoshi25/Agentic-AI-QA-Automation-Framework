@@ -3,7 +3,7 @@ Feature: OrangeHRM Authentication
   I want to log in and log out securely
   So that I can access or leave the HR portal
 
-  @smoke @regression @positive @ui
+  @smoke @regression @positive @ui @unauthenticated
   Scenario: Valid login and logout
     Given the user is on the OrangeHRM login page
     When the user logs in with valid Admin credentials
@@ -11,7 +11,7 @@ Feature: OrangeHRM Authentication
     When the user logs out from the profile menu
     Then the Login button should be visible
 
-  @regression @negative @ui
+  @regression @negative @ui @unauthenticated
   Scenario Outline: Invalid login shows error alert
     Given the user is on the OrangeHRM login page
     When the user logs in with username "<username>" and password "<password>"

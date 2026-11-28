@@ -13,5 +13,9 @@ def then_widgets_visible(page: Page) -> None:
 
 
 @then("all primary sidebar modules should be visible")
-def then_sidebar_modules_visible(page: Page) -> None:
-    DashboardPage(page).expect_sidebar_modules_visible()
+def then_sidebar_modules_visible(page: Page, test_data: dict) -> None:
+    expected = test_data.get("dashboard", {}).get("expected_modules")
+    if expected:
+        DashboardPage(page).expect_sidebar_modules_visible(modules=expected)
+    else:
+        DashboardPage(page).expect_sidebar_modules_visible()

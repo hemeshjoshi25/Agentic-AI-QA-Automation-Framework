@@ -1,4 +1,9 @@
-"""Structured context metadata attached to classes, methods, and functions for qa-healer."""
+"""Structured healing context attached to Page Object classes/methods for qa-healer.
+
+Tracks the full call chain of @heal_context-decorated methods (e.g. LoginPage.load ->
+BasePage.expect_visible) and freezes it at the moment of failure, so the healer sees the
+business intent of the outer Page Object method, not just the generic inner helper.
+"""
 
 from contextvars import ContextVar
 from functools import wraps
@@ -6,19 +11,46 @@ from typing import Any, Callable, TypeVar
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-_ACTIVE_HEAL_CONTEXT: ContextVar[dict[str, str] | None] = ContextVar(
-    "active_heal_context", default=None
+_CALL_STACK: ContextVar[tuple[dict[str, str], ...]] = ContextVar("heal_call_stack", default=())
+_FAILURE_CHAIN: ContextVar[tuple[dict[str, str], ...] | None] = ContextVar(
+    "heal_failure_chain", default=None
+)
+_LAST_LOCATOR_INTENT: ContextVar[dict[str, str] | None] = ContextVar(
+    "last_locator_intent", default=None
 )
 
 
-def get_last_heal_context() -> dict[str, str] | None:
-    """Return the most recently entered @heal_context metadata in this execution context."""
-    return _ACTIVE_HEAL_CONTEXT.get()
+def record_locator_intent(strategy: str, value: str, name: str, intent: str) -> None:
+    """Record the active resolved LocatorSpec and its business intent before an action/assertion."""
+    _LAST_LOCATOR_INTENT.set(
+        {"strategy": strategy, "value": value, "name": name, "intent": intent}
+    )
+
+
+def get_last_heal_context() -> dict[str, Any] | None:
+    """Return the healing context captured at the point of failure.
+
+    `primary` is the outermost business-level (non-"common") method in the failing chain;
+    `locator` is the exact resolved LocatorSpec + intent; `call_chain` lists every frame.
+    """
+    chain = _FAILURE_CHAIN.get()
+    if not chain:
+        return None
+    business = [frame for frame in chain if frame.get("module") not in ("common", "navigation")]
+    primary = business[0] if business else chain[0]
+    return {
+        **primary,
+        "failing_helper": chain[-1].get("symbol", ""),
+        "locator": _LAST_LOCATOR_INTENT.get(),
+        "call_chain": list(chain),
+    }
 
 
 def reset_last_heal_context() -> None:
-    """Clear the active @heal_context before a new test starts."""
-    _ACTIVE_HEAL_CONTEXT.set(None)
+    """Clear captured healing context before a new test starts."""
+    _CALL_STACK.set(())
+    _FAILURE_CHAIN.set(None)
+    _LAST_LOCATOR_INTENT.set(None)
 
 
 def heal_context(
@@ -44,8 +76,16 @@ def heal_context(
 
         @wraps(obj)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
-            _ACTIVE_HEAL_CONTEXT.set(metadata)
-            return obj(*args, **kwargs)
+            token = _CALL_STACK.set(_CALL_STACK.get() + (metadata,))
+            try:
+                return obj(*args, **kwargs)
+            except Exception:
+                # Freeze the deepest chain only once (innermost frame raises first).
+                if _FAILURE_CHAIN.get() is None:
+                    _FAILURE_CHAIN.set(_CALL_STACK.get())
+                raise
+            finally:
+                _CALL_STACK.reset(token)
 
         wrapper.__heal_context__ = metadata  # type: ignore[attr-defined]
         return wrapper  # type: ignore[return-value]
